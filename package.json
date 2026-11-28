@@ -1,1 +1,0 @@
-{"name":"asgard-motion-dat-viewer","private":true,"type":"module","scripts":{"test":"node test-parser.mjs"}}
