@@ -1,26 +1,40 @@
 import { openHumanDat, actionParts } from './ypf.js';
 import { attachAnimations } from './renderer.js';
 import { buildDb } from './db.js';
+import { humanDatNames, selectHumanDats } from './selection.js';
 
 const $ = selector => document.querySelector(selector);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 const sources = new Map();
 let groups = [], db = [], tab = 'actions', ap = 0, dp = 0, stopAnimations = () => {};
 const perActions = 8, perDb = 15;
-const required = ['mb000.dat','mh000.dat','wb000.dat','wh000.dat'];
+const required = humanDatNames;
+
+$('#asgard-folder').addEventListener('change', async e => {
+  if (!e.target.files.length) return;
+  try {
+    const picked = selectHumanDats(e.target.files);
+    await loadDats(picked, true);
+  } catch (err) { $('#dat-status').textContent = `フォルダの読み込みに失敗しました：${err.message}`; }
+  finally { e.target.value = ''; }
+});
 
 $('#dat-files').addEventListener('change', async e => {
-  const selected = [...e.target.files]; if (!selected.length) return;
+  if (!e.target.files.length) return;
+  try { await loadDats(new Map([...e.target.files].map(file => [file.name.toLowerCase(), file])), false); }
+  catch (err) { $('#dat-status').textContent = `読み込みに失敗しました：${err.message}`; }
+  finally { e.target.value = ''; }
+});
+
+async function loadDats(selected, replace) {
   $('#dat-status').textContent = 'DATを読み込んでいます…';
-  try {
-    const incoming = new Map();
-    for (const file of selected) {
-      const name = file.name.toLowerCase();
+  const incoming = new Map(replace ? [] : sources);
+  for (const [name, file] of selected) {
       if (!required.includes(name)) throw Error(`対象外のDATです：${file.name}`);
       if (file.size > 100_000_000) throw Error(`${file.name} は100MBを超えています`);
       incoming.set(name, openHumanDat(await file.arrayBuffer(), name));
-    }
-    for (const [name, source] of incoming) sources.set(name, source);
+  }
+    sources.clear(); for (const [name, source] of incoming) sources.set(name, source);
     const available = required.filter(name => sources.has(name));
     const maximum = Math.max(0, ...['mb000.dat','wb000.dat','mh000.dat','wh000.dat'].map(name => sources.get(name)?.sets[0]?.actions.length ?? 0));
     groups = Array.from({ length: Math.ceil(maximum / 8) }, (_, group) => ({ group, first: group * 8, last: Math.min(maximum - 1, group * 8 + 7), slots: Array.from({ length: 8 }, (_, direction) => {
@@ -39,9 +53,7 @@ $('#dat-files').addEventListener('change', async e => {
     $('#dat-status').textContent = `読込済み：${available.join('・')}。${available.length < 4 ? '性別ごとに身体と頭部の2点を揃えると表示できます。' : '男女とも表示できます。'}`;
     if (!sources.has($('#gender').value === 'male' ? 'mb000.dat' : 'wb000.dat')) $('#gender').value = 'female';
     ap = 0; drawActions(); updateStats();
-  } catch (err) { $('#dat-status').textContent = `読み込みに失敗しました：${err.message}`; }
-  finally { e.target.value = ''; }
-});
+}
 
 $('#db-files').addEventListener('change', async e => {
   const files = [...e.target.files]; if (!files.length) return;
