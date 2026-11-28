@@ -1,7 +1,7 @@
 import { openHumanDat } from './ypf.js';
 import { attachAnimations } from './renderer.js';
 import { humanDatNames, selectHumanDats } from './selection.js';
-import { actionGroups, dbReferences } from './reference-data.js';
+import { actionGroups, dbReferences } from './reference-data.js?v=20261128-2';
 
 const $ = selector => document.querySelector(selector);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -59,11 +59,11 @@ function draw() {
   $('#count').textContent = `既存の抽出で動きを確認した ${groups.length} 組（${gender === 'male' ? '男性' : '女性'}）。${ready ? '選択したDATでも確認できた組を表示中。' : 'DATを選ぶと再生します。'}`;
   $('#groups').innerHTML = groups.map(group => {
     const slots = group.slots.filter(slot => slot[gender] && (!ready || body.sets[0]?.actions[slot.action]?.length || head.sets[0]?.actions[slot.action]?.length));
-    return `<article class="group"><div class="group-head"><h2>DAT action ${group.first}～${group.last}</h2><span class="badge">DB Motion ID：対応未確認</span></div>
-      <div class="group-name">モーション名（仮）：DAT action ${group.first}～${group.last}</div>
+    return `<article class="group"><div class="group-head"><h2>DAT action ${group.label || `${group.first}～${group.last}`}</h2><span class="badge">DB Motion ID：対応未確認</span></div>
+      <div class="group-name">モーション名（仮）：DAT action ${group.label || `${group.first}～${group.last}`}</div>
       <div class="directions">${slots.map(slot => {
         const active = ready && (body.sets[0]?.actions[slot.action]?.length || head.sets[0]?.actions[slot.action]?.length);
-        return `<div class="direction"><h3>方向枠 ${slot.action - group.first} <small>action ${slot.action}</small></h3><div class="stage">${active
+        return `<div class="direction"><h3>方向枠 ${slot.direction ?? slot.action - group.first} <small>action ${slot.action}</small></h3><div class="stage">${active
           ? `<canvas width="180" height="180" data-action="${slot.action}" role="img" aria-label="DAT action ${slot.action} の繰り返しアニメーション"></canvas>`
           : `<div class="missing">${ready ? 'このDATでは動きなし' : 'DAT選択後に再生'}</div>`}</div></div>`;
       }).join('')}</div></article>`;
