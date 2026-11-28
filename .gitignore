@@ -1,0 +1,11 @@
+*.dat
+*.DAT
+*.ypf
+*.YPF
+*.gif
+*.png
+*.zip
+*.log
+node_modules/
+test-inputs/
+local_data/
